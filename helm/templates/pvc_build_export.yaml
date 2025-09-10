@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ template "next-app-serve.fullname" . }}-build-export-pvc
+  labels:
+    app: {{ include "next-app-serve.fullname" . }}
+    component: global
+    environment: {{ .Values.environment }}
+    release: {{ .Release.Name }}
+spec:
+  accessModes:
+    {{- range .Values.buildExport.persistence.accessModes }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- if .Values.buildExport.persistence.storageClassName }}
+  storageClassName: {{ .Values.buildExport.persistence.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.buildExport.persistence.size | quote }}

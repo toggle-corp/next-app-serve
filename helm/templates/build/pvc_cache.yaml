@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ template "next-app-serve.fullname" . }}-build-cache-pvc
+  labels:
+    app: {{ include "next-app-serve.fullname" . }}
+    component: build-cache
+    environment: {{ .Values.environment }}
+    release: {{ .Release.Name }}
+spec:
+  accessModes:
+    {{- range .Values.buildCache.persistence.accessModes }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- if .Values.buildCache.persistence.storageClassName }}
+  storageClassName: {{ .Values.buildCache.persistence.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.buildCache.persistence.size | quote }}

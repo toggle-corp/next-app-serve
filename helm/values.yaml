@@ -1,0 +1,133 @@
+environment: prod
+
+fullnameOverride:
+
+## React image (static servied by nginx)
+## @param image.name Container image name
+## @param image.tag Container image tag
+## @param image.pullPolicy Container pull policy `Always|IfNotPresent|Never`
+## @param image.pullSecrets Container image pull secrets
+##
+image:
+  name: node
+  tag: 18-bookworm
+  pullPolicy: IfNotPresent
+  pullSecrets:
+
+## React container
+## @param container.name Container name
+## @param container.port Container port
+##
+container:
+  name: next-app-serve
+  port: 80
+
+## @param resources Set container requests and limits for different resources like CPU or memory
+## Example:
+## resources:
+##   requests:
+##     cpu: 2
+##     memory: 512Mi
+##   limits:
+##     cpu: 3
+##     memory: 1024Mi
+##
+resources:
+  requests:
+    cpu: "0.5"
+    memory: "100Mi"
+  limits:
+    cpu: "1"
+    memory: "100Mi"
+
+## @section Build (CronJob)
+## Config for scheduled builds (static export of Next.js app)
+##
+build:
+  ## @param build.schedule Cron expression for build job
+  schedule: "0 2 * * *"   # Run every day at 2 AM
+
+  ## @param build.timeZone Timezone for CronJob
+  timeZone: "UTC"
+
+  ## @param build.timeLimit Maximum runtime (seconds)
+  timeLimit: 7200  # 2 hours
+
+  ## @param build.command Command executed inside build container
+  command: ["sh", "/scripts/run.sh"]
+
+  ## @param build.env Environment variables required during build
+  env:
+    REPO_URL:
+    BRANCH:
+    MAPSWIPE_API_ENDPOINT:
+    MAPSWIPE_COMMUNITY_API_ENDPOINT:
+    NEXT_PUBLIC_POSTHOG_KEY:
+    MAPSWIPE_DEPLOYMENT_URL:
+    MAPSWIPE_BUILD_DATE:
+
+
+## @section Persistence (PVCs)
+##
+buildExport:
+  persistence:
+    ## @param buildExport.persistence.size Storage size for build output (static HTML)
+    size: 2Gi
+    ## @param buildExport.persistence.accessModes PVC access modes
+    accessModes: ["ReadWriteMany"]
+    ## @param buildExport.persistence.storageClassName Storage class (cluster dependent)
+    storageClassName: standard
+
+buildCache:
+  persistence:
+    ## @param buildCache.persistence.size Storage size for build cache (yarn cache)
+    size: 4Gi
+    ## @param buildCache.persistence.accessModes PVC access modes
+    accessModes: ["ReadWriteOnce"]
+    ## @param buildCache.persistence.storageClassName Storage class (cluster dependent)
+    storageClassName: standard
+
+ingress:
+  ## @param ingress.enabled Enable an ingress resource
+  ##
+  enabled: true
+  ## @param ingress.dockerMetadataEnabled Enable an deployment docker image metadata in ingress labels
+  ##
+  dockerMetadataEnabled: true
+  ## @param ingress.ingressClassName Defines which ingress controller will implement the resource
+  ##
+  ingressClassName: nginx
+  ## @param ingress.hostname Ingress hostname for the ingress
+  ## Hostname must be provided if Ingress is enabled.
+  ##
+  hostname: test.domain
+  ## @param ingress.labels to add additional ingress labels
+  ## e.g:
+  ## labels:
+  ##   node-role.kubernetes.io/ingress: platform
+  ##
+  labels: {}
+  ## @param ingress.labels to add ingress annotations
+  ## e.g:
+  ## annotations:
+  ##   kubernetes.io/ingress.class: nginx
+  ##
+  annotations: {}
+  ## @param ingress.tls Ingress TLS configuration
+  ##
+  tls:
+    ## @param ingress.tls.enabled Enable an tls for ingress resource
+    ##
+    enabled: false
+    ## @param ingress.tls.secretName Ingress TLS secrets name
+    ## secretName must be provided if Ingress TLS is enabled.
+    ##
+    secretName:
+
+## @param env with environment variables to pass to the container
+## e.g:
+## env:
+##   APP_TITLE: "My React APP"
+##   APP_ENVIRONMENT: "ALPHA"
+##
+env:

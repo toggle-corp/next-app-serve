@@ -1,0 +1,7 @@
+apiVersion: v2
+name: next-app-serve-helm
+description: "Basic Helm Chart to deploy Next Web Apps"
+type: application
+version: 0.0.1  # managed by release.sh
+sources:
+  - https://github.com/toggle-corp/next-app-serve

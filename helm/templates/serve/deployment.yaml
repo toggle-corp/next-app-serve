@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ template "next-app-serve.fullname" . }}
+  labels:
+    environment: {{ .Values.environment }}
+    release: {{ .Release.Name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ template "next-app-serve.fullname" . }}
+      release: {{ .Release.Name }}
+      run: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ template "next-app-serve.fullname" . }}
+        release: {{ .Release.Name }}
+        run: {{ .Release.Name }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: wait-for-build
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for build output..."
+              timeout=600   # 10 minutes
+              elapsed=0
+              while [ ! -f /app/out/index.html ] && [ $elapsed -lt $timeout ]; do
+                echo "Build output not found yet, sleeping... ($elapsed s)"
+                sleep 5
+                elapsed=$((elapsed + 5))
+              done
+
+              if [ ! -f /app/out/index.html ]; then
+                echo "Timed out after $timeout seconds waiting for build output"
+                exit 1
+              fi
+
+              echo "Build output found! Proceeding..."
+      containers:
+        - name: {{ .Values.container.name }}
+          image: {{ include "next-app-serve.container_image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.container.port }}
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: build-export-storage
+              mountPath: /usr/share/nginx/html

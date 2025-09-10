@@ -1,0 +1,29 @@
+services:
+  next-app:
+    build: .
+    container_name: dynamic-next-app
+    environment:
+      REPO_URL: "https://github.com/mapswipe/website"
+      BRANCH: "main"
+      MAPSWIPE_API_ENDPOINT: "https://apps-mapswipe.dev.togglecorp.com/api/"
+      MAPSWIPE_COMMUNITY_API_ENDPOINT: "https://api-mapswipe.dev.togglecorp.com/graphql/"
+      NEXT_PUBLIC_POSTHOG_KEY: "phc_oJiIyzhBjXMhfkqNAAU2flwbYdfepWg7Z9RU0x4RWRk"
+      MAPSWIPE_DEPLOYMENT_URL: "https://mapswipe.org/"
+      MAPSWIPE_BUILD_DATE: 1688444145
+    volumes:
+      - yarn_cache:/root/.cache/yarn
+      - build:/app/out
+    stdin_open: true
+    tty: true
+
+  nginx:
+    user: root
+    image: nginx
+    ports:
+      - "3000:80"
+    volumes:
+      - build:/usr/share/nginx/html:ro
+
+volumes:
+  build:
+  yarn_cache:

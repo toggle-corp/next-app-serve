@@ -1,0 +1,9 @@
+fullnameOverride: test-123
+
+ingress:
+  hostname: react.web-app.com
+  ingressClassName: nginx
+
+env:
+  APP_TITLE: "My APP"
+  APP_ENVIRONMENT: ALPHA

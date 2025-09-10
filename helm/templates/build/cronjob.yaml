@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ template "next-app-serve.fullname" $ }}-job
+  labels:
+    app: {{ include "next-app-serve.fullname" $ }}
+    component: cronjob
+    jobName: build
+    environment: {{ $.Values.environment }}
+    release: {{ $.Release.Name }}
+spec:
+  schedule: {{ $.Values.build.schedule | quote }}
+  {{- if $.Values.build.timeZone }}
+  timeZone: {{ $.Values.build.timeZone | quote }}
+  {{- end }}
+  concurrencyPolicy: "Forbid"
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: {{ default 7200 $.Values.build.timeLimit }}  # 2 hours default
+      template:
+        spec:
+          restartPolicy: "Never"
+          containers:
+            - name: cronjob
+              image: {{ include "next-app-serve.container_image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                {{- toYaml .Values.build.command | nindent 16 }}
+              {{- include "next-app-serve.imageConfig"
+                  (dict "Default" $.Values.image "Override" $.Values.build.image)
+                  | nindent 14
+              }}
+              resources:
+                {{- toYaml .Values.resources | nindent 14 }}
+              volumeMounts:
+                - name: build-cache-storage
+                  mountPath: /root/.cache/yarn
+                  subPath: yarn_cache
+                - name: build-export-storage
+                  mountPath: /app/out
+                - name: config-volume
+                  mountPath: /scripts/run.sh
+                  subPath: run.sh
+                  readOnly: true
+              envFrom:
+                - configMapRef:
+                    name: {{ template "next-app-serve.fullname" . }}-configmap
+          volumes:
+            - name: build-export-storage
+              persistentVolumeClaim:
+                claimName: {{ template "next-app-serve.fullname" . }}-build-export-pvc
+            - name: build-cache-storage
+              persistentVolumeClaim:
+                claimName: {{ template "next-app-serve.fullname" . }}-build-cache-pvc
+            - name: config-volume
+              configMap:
+                name: {{ template "next-app-serve.fullname" . }}-configmap
+

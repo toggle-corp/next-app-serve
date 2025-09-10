@@ -1,0 +1,20 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: {{ template "next-app-serve.fullname" . }}-configmap
+  labels:
+    component: web-app-deployment
+    environment: {{ .Values.environment }}
+    release: {{ .Release.Name }}
+data:
+  # Provided configs using env
+  {{- range $name, $value := .Values.build.env }}
+  {{ $name }}: {{ $value | quote }}
+  {{- end }}
+  # Add run.sh script
+  run.sh: |-
+    {{- if .Values.build.runScript }}
+    {{ .Values.build.runScript | indent 4 }}
+    {{- else }}
+    {{- (.Files.Get "../../run.sh") | indent 4 }}
+    {{- end }}
